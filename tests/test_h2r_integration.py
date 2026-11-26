@@ -40,8 +40,7 @@ SEMANTICS = {
     "joint_names": ["x", "finger"],
     "joint_units": ["m", "rad"],
     "joint_groups": {
-        "wrist_translation": ["x"],
-        "wrist_rotation": [],
+        "arm": ["x"],
         "fingers": ["finger"],
     },
 }
@@ -256,8 +255,7 @@ class StateTests(unittest.TestCase):
                 "joint_names": names,
                 "joint_units": ["m"] * 3 + ["rad"] * 4,
                 "joint_groups": {
-                    "wrist_translation": names[:3],
-                    "wrist_rotation": names[3:6],
+                    "arm": names[:6],
                     "fingers": names[6:],
                 },
             },

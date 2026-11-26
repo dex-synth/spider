@@ -80,18 +80,28 @@ def private_model(task, timestep):
 
 
 def _hands(model, layout, task):
-    """Per participating hand: wrist translation, wrist rotation and finger joints."""
+    """Per participating hand: arm slides, arm hinges and finger joints.
+
+    Upstream's tables hold three wrist position and three wrist rotation
+    dimensions per hand, so the arm must be three slides and three hinges.
+    """
     semantics = task.robot.semantics
+    units = dict(zip(semantics["joint_names"], semantics["joint_units"], strict=True))
     hands = []
     for side in task.hand_sides:
         hand = semantics["hands"][side]
+        arm = list(hand["arm_joints"])
         groups = (
-            list(hand["wrist_translation_joints"]),
-            list(hand["wrist_rotation_joints"]),
+            [name for name in arm if units[name] == "m"],
+            [name for name in arm if units[name] == "rad"],
             list(hand["finger_joints"]),
         )
         if len(groups[0]) != 3 or len(groups[1]) != 3 or not groups[2]:
-            raise ValueError(f"Expected 3 + 3 wrist joints and fingers: {side} hand")
+            raise ValueError(
+                "The CPU recipe needs an arm of 3 slide and 3 hinge joints, and "
+                f"fingers: {side} hand has {len(groups[0])} slides, "
+                f"{len(groups[1])} hinges and {len(groups[2])} finger joints"
+            )
         hands.append((side, model.body(hand["wrist_body"]).id, groups))
     owned = [name for _, _, groups in hands for group in groups for name in group]
     if len(set(owned)) != len(owned) or set(owned) != set(layout.names):

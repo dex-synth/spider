@@ -63,9 +63,8 @@ def diagnostic_rollout(model, layout, qpos, qvel, options):
     mujoco.mj_step(model, data, nstep=steps)
     result = np.empty_like(qpos)
     result[0] = qpos[0]
-    groups = layout.task.robot.semantics["joint_groups"]
-    wrist_names = groups["wrist_translation"] + groups["wrist_rotation"]
-    wrist_actuators = [layout.actuators[layout.names.index(n)] for n in wrist_names]
+    arm_names = layout.task.robot.semantics["joint_groups"]["arm"]
+    wrist_actuators = [layout.actuators[layout.names.index(n)] for n in arm_names]
     for i in range(1, len(qpos)):
         noise = np.random.randn(model.nu) * 0.2
         noise[wrist_actuators] = 0

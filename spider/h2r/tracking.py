@@ -14,16 +14,24 @@ class Tracking:
         self.weights = torch.ones(layout.model.nv, device=config.device)
         self.scalar_q = [*layout.robot_q.tolist(), *layout.object_q.tolist()]
         self.scalar_v = [*layout.robot_v.tolist(), *layout.object_v.tolist()]
-        groups = layout.task.robot.semantics["joint_groups"]
+        semantics = layout.task.robot.semantics
+        groups = semantics["joint_groups"]
+        units = dict(
+            zip(semantics["joint_names"], semantics["joint_units"], strict=True)
+        )
+        # Arm slides take the native wrist translation scales, arm hinges the
+        # wrist rotation scales.
+        slides = [name for name in groups["arm"] if units[name] == "m"]
+        hinges = [name for name in groups["arm"] if units[name] == "rad"]
         scales = [0.0] * layout.model.nu
-        for group, noise, weight in (
-            ("wrist_translation", config.pos_noise_scale, config.base_pos_rew_scale),
-            ("wrist_rotation", config.rot_noise_scale, config.base_rot_rew_scale),
-            ("fingers", config.joint_noise_scale, config.joint_rew_scale),
+        for names, noise, weight in (
+            (slides, config.pos_noise_scale, config.base_pos_rew_scale),
+            (hinges, config.rot_noise_scale, config.base_rot_rew_scale),
+            (groups["fingers"], config.joint_noise_scale, config.joint_rew_scale),
         ):
-            _, dofs = layout.scalar_indices(groups[group])
+            _, dofs = layout.scalar_indices(names)
             self.weights[dofs.tolist()] = weight
-            for name in groups[group]:
+            for name in names:
                 scales[layout.actuators[layout.names.index(name)]] = noise
         config.actuator_noise_scales = scales
         for _, v in layout.root_indices.values():

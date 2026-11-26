@@ -30,7 +30,7 @@ task 由 bench 发布的加载器 `h2r_io` 读取，它来自依赖包 `h2r-io`�
 | --- | --- |
 | `task.scene_xml` | IK 与 MPC 的私有模型；只在内存中添加无质量 tracking sites |
 | `task.robot.name`、`task.hand_sides` | 选择手部标定；只处理参与任务的手，单手与双手走同一代码路径 |
-| `task.robot.semantics` | 关节名称、单位和 wrist／finger 分组 |
+| `task.robot.semantics` | 关节名称、单位和 arm／finger 分组；arm 中的 slide（`m`）取腕部平移的噪声与权重，hinge（`rad`）取腕部旋转的 |
 | `task.object_binding` | 自由根、部件、物体关节的 MJCF 名称与参考数组名 |
 | `task.demo` | `joints_m` 给出腕部位置与五个指尖，`mano_quat[:, 0]` 是腕部在基准世界系中的旋转；物体根位姿与关节角参考 |
 | `task.dataset` | 选择数据集配方；`task.duration_s` 决定规划长度 |

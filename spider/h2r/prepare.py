@@ -134,7 +134,9 @@ def load_v2d_reference(source, task, model, layout):
     # and by up to 2 pi at a range-forced branch switch. Joint coordinates cannot be
     # interpolated or tracked across such a jump. FlashCHORD's continuous conversion
     # bounds the wrist speed by 1.05 * 10 rad/s; this margin accepts every such reference.
-    rotation = task.robot.semantics["joint_groups"]["wrist_rotation"]
+    semantics = task.robot.semantics
+    units = dict(zip(semantics["joint_names"], semantics["joint_units"], strict=True))
+    rotation = [n for n in semantics["joint_groups"]["arm"] if units[n] == "rad"]
     columns = [layout.names.index(name) for name in rotation]
     if len(times) > 1 and columns:
         speed = np.abs(np.diff(joint_q[:, columns], axis=0)) / np.diff(times)[:, None]

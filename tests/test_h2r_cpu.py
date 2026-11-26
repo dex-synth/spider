@@ -59,15 +59,13 @@ SEMANTICS = {
     "joint_names": NAMES,
     "joint_units": ["m"] * 3 + ["rad"] * 5,
     "joint_groups": {
-        "wrist_translation": TRANSLATION,
-        "wrist_rotation": ROTATION,
+        "arm": TRANSLATION + ROTATION,
         "fingers": FINGERS,
     },
     "hands": {
         "right": {
             "wrist_body": "palm",
-            "wrist_translation_joints": TRANSLATION,
-            "wrist_rotation_joints": ROTATION,
+            "arm_joints": TRANSLATION + ROTATION,
             "finger_joints": FINGERS,
         }
     },
