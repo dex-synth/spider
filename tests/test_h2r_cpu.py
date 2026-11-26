@@ -234,6 +234,13 @@ class ImportTests(unittest.TestCase):
             wrapped = flashchord_preparation(Path(root) / "jump", task, jump)
             with self.assertRaisesRegex(ValueError, "wrist angles jump"):
                 self.run_import(root, task, wrapped)
+            # A near-gimbal-lock Euler flip stays below pi but is not followable.
+            flip = joint_q.copy()
+            flip[8:, NAMES.index("roll")] += np.pi - 0.3
+            flip[8:, NAMES.index("yaw")] -= np.pi - 0.3
+            flipped = flashchord_preparation(Path(root) / "flip", task, flip)
+            with self.assertRaisesRegex(ValueError, "wrist angles jump: roll"):
+                self.run_import(root, task, flipped)
             self.assertFalse((Path(root) / "prepared").exists())
 
 

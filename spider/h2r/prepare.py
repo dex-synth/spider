@@ -84,6 +84,10 @@ def revision():
     return commit, dirty
 
 
+# 1.5 x FlashCHORD's 10 rad/s wrist conversion bound.
+MAX_V2D_WRIST_SPEED = 15.0
+
+
 def load_v2d_reference(source, task, model, layout):
     """Read the V2D joint reference of a FlashCHORD preparation of this very task.
 
@@ -126,14 +130,22 @@ def load_v2d_reference(source, task, model, layout):
             ).all()
         ):
             raise ValueError(f"V2D reference leaves the joint range: {name}")
-    # The V2D wrist decomposition wraps by 2 pi past its limits; joint coordinates
-    # cannot be interpolated across such a jump.
+    # A frame-by-frame wrist Euler decomposition jumps by about pi near gimbal lock
+    # and by up to 2 pi at a range-forced branch switch. Joint coordinates cannot be
+    # interpolated or tracked across such a jump. FlashCHORD's continuous conversion
+    # bounds the wrist speed by 1.05 * 10 rad/s; this margin accepts every such reference.
     rotation = task.robot.semantics["joint_groups"]["wrist_rotation"]
     columns = [layout.names.index(name) for name in rotation]
     if len(times) > 1 and columns:
-        jump = np.abs(np.diff(joint_q[:, columns], axis=0)).max()
-        if jump >= np.pi:
-            raise ValueError(f"V2D wrist angles jump by {jump:.3f} rad between frames")
+        speed = np.abs(np.diff(joint_q[:, columns], axis=0)) / np.diff(times)[:, None]
+        frame, column = np.unravel_index(np.argmax(speed), speed.shape)
+        if speed[frame, column] > MAX_V2D_WRIST_SPEED:
+            raise ValueError(
+                f"V2D wrist angles jump: {rotation[column]} moves at "
+                f"{speed[frame, column]:.1f} rad/s at t={times[frame + 1]:.3f} s "
+                f"(limit {MAX_V2D_WRIST_SPEED:g}); regenerate the FlashCHORD preparation "
+                "with its continuous wrist conversion"
+            )
     record = {
         "kind": REFERENCE_V2D,
         "flashchord_format": theirs["format"],
